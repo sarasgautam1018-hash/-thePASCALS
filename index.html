@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AirSight — Climate Action (SDG13) — Real-time AQI</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+
+  <link rel="stylesheet" href="style.css" />
+
+  <style>
+    /* Map container style */
+    #map {
+      width: 100%;
+      height: 400px;
+      border-radius: 12px;
+    }
+
+    /* UPDATED CSS for light green background and BLACK text color */
+    .pollutant-list-highlight {
+      background-color: #E6FFE6;
+      /* Very light green */
+      color: black;
+      /* Set text color to black for better contrast */
+      padding: 12px;
+      /* Add some padding for better look */
+      border-radius: 8px;
+      /* Match card styling */
+      line-height: 1.8;
+      /* Improve readability */
+      white-space: pre-wrap;
+      /* Ensure line breaks are respected */
+    }
+  </style>
+</head>
+
+<body>
+  <header class="site-header">
+    <div class="brand">
+      <svg class="logo" width="44" height="44" viewBox="0 0 24 24" aria-hidden="true">
+        <rect width="24" height="24" rx="6" fill="url(#g)" />
+        <defs>
+          <linearGradient id="g" x1="0" x2="1">
+            <stop offset="0" stop-color="#1EAA8A" />
+            <stop offset="1" stop-color="#2E8B57" />
+          </linearGradient>
+        </defs>
+        <path d="M6 12c1.5-3 4-5 6-5s4.5 2 6 5c-1.5 3-4 5-6 5s-4.5-2-6-5z" fill="#fff" opacity="0.9" />
+      </svg>
+      <div>
+        <h1>AirSight</h1>
+        <p class="tag">Climate Action • SDG 13 — Cleaner air, healthier cities</p>
+      </div>
+    </div>
+
+    <nav class="main-nav" aria-label="Main navigation">
+      <a href="index.html">Home</a>
+      <a href="about.html">About</a>
+      <a href="how.html">How It Works</a>
+      <a href="saved.html">Saved</a>
+      <a href="settings.html">Settings</a>
+      <a href="help.html">Help</a>
+      <a href="contact.html">Contact</a>
+    </nav>
+
+    <div class="header-controls">
+      <div id="location" class="location" aria-live="polite">Detecting location…</div>
+      <div class="header-actions">
+        <div style="position:relative">
+          <input id="manualLocation" class="manual-input" placeholder="Search place or postcode"
+            aria-label="Search location" autocomplete="off" />
+        </div>
+        <button id="locSearchBtn" class="btn" title="Search location">🔍</button>
+        <button id="refreshBtn" class="btn" title="Refresh data">⟳</button>
+        <button id="modeToggle" class="btn" aria-pressed="false" title="Toggle dark mode">🌓</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-inner">
+        <h2>Why Clean Air Matters</h2>
+        <p class="lead">Air pollution affects climate, ecosystems, and human health. Monitoring AQI locally helps
+          communities take action for Sustainable Development Goal 13 — Climate Action.</p>
+        <ul class="hero-features">
+          <li>Real-time, location-based AQI</li>
+          <li>Health guidance & tips</li>
+          <li>Open data, privacy-first</li>
+        </ul>
+      </div>
+
+      <div class="aqi-card" aria-live="polite">
+        <div class="aqi-graphic">
+          <svg class="aqi-ring" viewBox="0 0 120 120" role="img" aria-label="AQI indicator">
+            <defs>
+              <linearGradient id="gradAQI" x1="0" x2="1">
+                <stop offset="0%" stop-color="#55A84F" />
+                <stop offset="50%" stop-color="#F0B429" />
+                <stop offset="100%" stop-color="#FF6B4A" />
+              </linearGradient>
+            </defs>
+            <circle class="ring-bg" cx="60" cy="60" r="48" stroke-width="12" fill="none" />
+            <circle class="ring" cx="60" cy="60" r="48" stroke-width="12" stroke-linecap="round" fill="none"
+              stroke="url(#gradAQI)" />
+            <text class="ring-value" x="50%" y="50%" dominant-baseline="middle" text-anchor="middle">--</text>
+          </svg>
+        </div>
+
+        <div class="aqi-meta">
+          <div class="aqi-row">
+            <div class="aqi-label">AQI</div>
+            <div id="aqiValue" class="aqi-value">—</div>
+          </div>
+          <div id="aqiCategory" class="aqi-category">Loading…</div>
+          <div id="aqiAdvice" class="aqi-advice">Allow location to see health guidance.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="media">
+      <div class="card map-card" id="mapCard">
+        <h3>Location Map</h3>
+        <div id="map" aria-hidden="false"></div>
+      </div>
+
+      <div class="card chart-card">
+        <h3>Last 24 hours — PM2.5</h3>
+        <canvas id="trendChart"></canvas>
+      </div>
+    </section>
+
+    <section class="details">
+      <div class="card">
+        <h3>Pollutant Snapshot</h3>
+        <div id="pollutantList" class="pollutant-list pollutant-list-highlight">—</div>
+      </div>
+
+      <div class="card" id="savedCard">
+        <h3>Saved Locations</h3>
+        <div id="savedList" class="saved-list muted">No saved locations</div>
+        <div class="saved-form">
+          <input id="saveName" placeholder="Name (e.g. Home)" aria-label="Saved location name" />
+          <button id="saveBtn" class="btn">Save current location</button>
+        </div>
+        <div class="saved-actions" style="margin-top:8px;display:flex;gap:8px;align-items:center">
+          <button id="exportBtn" class="btn">Export</button>
+          <button id="importBtn" class="btn">Import</button>
+          <input id="importFile" type="file" accept="application/json" style="display:none" />
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Tips & Recommendations</h3>
+        <ul id="tipsList" class="tips-list">
+          <li>Keep windows closed during high AQI</li>
+          <li>Use masks when advised</li>
+          <li>Reduce vehicle use — opt for active travel</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="sdg">
+        <svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true">
+          <rect width="24" height="24" rx="4" fill="#1EAA8A" />
+        </svg>
+        <div>
+          <strong>SDG 13</strong>
+          <div class="muted">Climate Action — Act now for cleaner air</div>
+        </div>
+      </div>
+      <div class="credits">Data: <span id="dataSource">Open-Meteo (air-quality)</span> · Built with a sustainable theme
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+  <script src="script.js" defer></script>
+
+  <script defer>
+    document.addEventListener("DOMContentLoaded", () => {
+      const defaultCoords = [27.7172, 85.3240]; // Kathmandu fallback
+      const map = L.map('map').setView(defaultCoords, 13);
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a> contributors'
+      }).addTo(map);
+
+      const marker = L.marker(defaultCoords).addTo(map).bindPopup("Current Location").openPopup();
+
+      // --- AQI Calculation ---
+      const breakpointsPM25 = [
+        { conc: [0, 12], aqi: [0, 50] },
+        { conc: [12.1, 35.4], aqi: [51, 100] },
+        { conc: [35.5, 55.4], aqi: [101, 150] },
+        { conc: [55.5, 150.4], aqi: [151, 200] },
+        { conc: [150.5, 250.4], aqi: [201, 300] },
+        { conc: [250.5, 350.4], aqi: [301, 400] },
+        { conc: [350.5, 500.4], aqi: [401, 500] },
+      ];
+
+      const breakpointsPM10 = [
+        { conc: [0, 54], aqi: [0, 50] },
+        { conc: [55, 154], aqi: [51, 100] },
+        { conc: [155, 254], aqi: [101, 150] },
+        { conc: [255, 354], aqi: [151, 200] },
+        { conc: [355, 424], aqi: [201, 300] },
+        { conc: [425, 504], aqi: [301, 400] },
+        { conc: [505, 604], aqi: [401, 500] },
+      ];
+
+      function calcAQI(conc, breakpoints) {
+        for (const bp of breakpoints) {
+          if (conc >= bp.conc[0] && conc <= bp.conc[1]) {
+            return Math.round(((bp.aqi[1] - bp.aqi[0]) / (bp.conc[1] - bp.conc[0])) * (conc - bp.conc[0]) + bp.aqi[0]);
+          }
+        }
+        return 500;
+      }
+
+      function calcGasAQI(conc) {
+        if (conc <= 50) return Math.round(conc);
+        if (conc <= 100) return Math.round(50 + (conc - 50) / 50 * 50);
+        return 100 + Math.round((conc - 100) / 100 * 100);
+      }
+
+      function getOverallAQI(pm25, pm10, no2, o3, co) {
+        const aqiPM25 = calcAQI(pm25, breakpointsPM25);
+        const aqiPM10 = calcAQI(pm10, breakpointsPM10);
+        const aqiNO2 = calcGasAQI(no2);
+        const aqiO3 = calcGasAQI(o3);
+        const aqiCO = calcGasAQI(co);
+        return Math.max(aqiPM25, aqiPM10, aqiNO2, aqiO3, aqiCO);
+      }
+
+      function getAQICategory(aqi) {
+        if (aqi <= 50) return { label: "Good", advice: "Air quality is satisfactory." };
+        if (aqi <= 100) return { label: "Moderate", advice: "Acceptable, sensitive groups should take care." };
+        if (aqi <= 150) return { label: "Unhealthy for Sensitive Groups", advice: "People with health issues should limit outdoor activity." };
+        if (aqi <= 200) return { label: "Unhealthy", advice: "Everyone may experience health effects." };
+        if (aqi <= 300) return { label: "Very Unhealthy", advice: "Health warnings of emergency conditions." };
+        return { label: "Hazardous", advice: "Health alert: everyone may experience serious effects." };
+      }
+
+      async function updateAQIForLocation(lat, lon) {
+        try {
+          const res = await fetch(https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&hourly=pm2_5,pm10,no2,o3,co);
+          const data = await res.json();
+          const latest = data.hourly;
+          const pm25 = latest.pm2_5.slice(-1)[0];
+          const pm10 = latest.pm10.slice(-1)[0];
+          const no2 = latest.no2.slice(-1)[0];
+          const o3 = latest.o3.slice(-1)[0];
+          const co = latest.co.slice(-1)[0];
+
+          const aqi = getOverallAQI(pm25, pm10, no2, o3, co);
+
+          document.getElementById('aqiValue').textContent = aqi;
+          const category = getAQICategory(aqi);
+          document.getElementById('aqiCategory').textContent = category.label;
+          document.getElementById('aqiAdvice').textContent = category.advice;
+
+          document.getElementById('pollutantList').innerHTML =
+            `PM2.5: ${pm25} µg/m³<br>
+              PM10: ${pm10} µg/m³<br>
+                NO2: ${no2} µg/m³<br>
+                  O3: ${o3} µg/m³<br>
+                    CO: ${co} µg/m³`;
+
+          const ring = document.querySelector('.ring');
+          const radius = ring.r.baseVal.value;
+          const circumference = 2 * Math.PI * radius;
+          const percent = Math.min(aqi / 500, 1);
+          ring.style.strokeDasharray = ${percent * circumference} ${circumference};
+          document.querySelector('.ring-value').textContent = aqi;
+
+        } catch (err) {
+          console.error("AQI fetch error:", err);
+        }
+      }
+
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          pos => {
+            const lat = pos.coords.latitude;
+            const lon = pos.coords.longitude;
+            map.setView([lat, lon], 13);
+            marker.setLatLng([lat, lon]).bindPopup("You are here").openPopup();
+            document.getElementById('location').textContent = Lat: ${lat.toFixed(4)}, Lon: ${lon.toFixed(4)};
+            updateAQIForLocation(lat, lon);
+          },
+          err => {
+            console.warn("Geolocation failed:", err.message);
+            updateAQIForLocation(...defaultCoords);
+          }
+        );
+      } else {
+        updateAQIForLocation(...defaultCoords);
+      }
+
+      const searchBtn = document.getElementById('locSearchBtn');
+      const manualInput = document.getElementById('manualLocation');
+
+      searchBtn.addEventListener('click', () => {
+        const query = manualInput.value.trim();
+        if (!query) return;
+        fetch(https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)})
+          .then(res => res.json())
+          .then(data => {
+            if (data && data.length > 0) {
+              const lat = parseFloat(data[0].lat);
+              const lon = parseFloat(data[0].lon);
+              map.setView([lat, lon], 13);
+              marker.setLatLng([lat, lon]).bindPopup(data[0].display_name).openPopup();
+              document.getElementById('location').textContent = data[0].display_name;
+              updateAQIForLocation(lat, lon);
+            } else alert("Location not found.");
+          });
+      });
+
+      manualInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') searchBtn.click();
+      });
+
+      document.getElementById('refreshBtn').addEventListener('click', () => {
+        const locText = document.getElementById('location').textContent;
+        if (locText.includes("Lat:")) {
+          const parts = locText.match(/Lat: ([\d.]+), Lon: ([\d.]+)/);
+          if (parts) updateAQIForLocation(parseFloat(parts[1]), parseFloat(parts[2]));
+        }
+      });
+    });
+  </script>
+</body>
+</html> 

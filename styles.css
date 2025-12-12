@@ -1,0 +1,78 @@
+:root{
+  --accent-1: #2E8B57; /* green */
+  --accent-2: #118C87; /* teal */
+  --bg: #f7f7f6;
+  --card: #ffffff;
+  --muted: #6b7280;
+  --text: #0f1724;
+  --glass: rgba(255,255,255,0.6);
+  --success: #55A84F;
+  --warning: #F0B429;
+  --danger: #FF6B4A;
+  --radius: 12px;
+}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial; margin:0; background:linear-gradient(180deg,var(--bg),#ffffff); color:var(--text); -webkit-font-smoothing:antialiased}
+
+/* Layout */
+.site-header{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;background:transparent}
+.brand{display:flex;align-items:center;gap:12px}
+.brand h1{font-size:1.05rem;margin:0;font-weight:700;letter-spacing:0.2px}
+.header-controls{display:flex;align-items:center;gap:8px}
+
+.btn{background:transparent;border:0;padding:8px;border-radius:10px;cursor:pointer;color:var(--text);font-size:1rem}
+.btn:hover{background:rgba(16,24,32,0.04)}
+
+.container{max-width:1100px;margin:18px auto;padding:0 18px;display:grid;grid-template-columns:1fr;gap:18px}
+
+/* Hero */
+.hero{display:grid;grid-template-columns:1fr;gap:18px;align-items:start}
+.aqi-badge{display:flex;flex-direction:column;gap:6px;padding:18px;border-radius:var(--radius);background:linear-gradient(180deg,var(--card),#fbfbfb);box-shadow:0 8px 30px rgba(15,23,36,0.06);min-width:180px}
+.aqi-top{display:flex;align-items:center;gap:12px}
+.aqi-value{font-size:48px;font-weight:800;line-height:1;color:var(--text)}
+.aqi-category{font-weight:700;color:var(--muted);font-size:0.95rem}
+.aqi-note{font-size:0.92rem;color:var(--muted)}
+
+.map-card{border-radius:12px;overflow:hidden;box-shadow:0 12px 40px rgba(16,24,40,0.05)}
+#map{height:320px;background:linear-gradient(180deg,#eafaf5,#f6fffb);display:flex;align-items:center;justify-content:center}
+
+/* Pollutants grid */
+.pollutants h2,.chart h2,.tips h2{margin:0 0 10px 0;font-size:1.05rem}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.pollutant{padding:12px;border-radius:10px;background:var(--card);box-shadow:0 8px 24px rgba(15,23,36,0.04);display:flex;flex-direction:column;gap:6px}
+.pollutant .name{font-weight:700}
+.pollutant .value{font-size:1.1rem;font-weight:800}
+.pollutant .bar{height:8px;border-radius:8px;background:linear-gradient(90deg,var(--accent-2),var(--accent-1));margin-top:8px}
+
+/* Chart */
+.chart canvas{width:100%;border-radius:10px;background:var(--card);box-shadow:0 8px 24px rgba(15,23,36,0.04)}
+
+.tips ul{list-style:disc;margin:0 0 0 18px;padding:12px;border-radius:10px;background:var(--card);box-shadow:0 6px 20px rgba(15,23,36,0.03)}
+
+.site-footer{text-align:center;padding:18px;font-size:0.9rem;color:var(--muted)}
+
+/* Responsive layout for larger screens */
+@media(min-width:840px){
+  .hero{grid-template-columns:1fr 360px}
+  .grid{grid-template-columns:repeat(3,1fr)}
+  .container{gap:22px}
+}
+
+/* Dark mode support */
+@media (prefers-color-scheme: dark){
+  :root{--bg:#071021;--card:#07121a;--text:#e6eef6;--muted:#9fb0c6}
+  body{background:linear-gradient(180deg,#020617,#071126)}
+  #map{background:linear-gradient(180deg,#02121a,#03232a)}
+}
+
+/* Accessible focus */
+a:focus,a:active,button:focus{outline:3px solid rgba(17,140,135,0.16);outline-offset:3px}
+
+/* Utility */
+.hidden{display:none}
+
+@media (prefers-reduced-motion: reduce){
+  *{transition:none!important}
+}

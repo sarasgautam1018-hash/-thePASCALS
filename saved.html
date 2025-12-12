@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Saved Locations — AirSight</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand">
+      <svg class="logo" width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#1EAA8A"/></svg>
+      <div>
+        <h1>AirSight</h1>
+        <p class="tag">Saved Locations</p>
+      </div>
+    </div>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a href="index.html">Home</a>
+      <a href="about.html">About</a>
+      <a href="how.html">How It Works</a>
+      <a href="saved.html" aria-current="page">Saved</a>
+      <a href="settings.html">Settings</a>
+      <a href="help.html">Help</a>
+      <a href="contact.html">Contact</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="card">
+      <h2>Your Saved Locations</h2>
+      <div id="savedListContainer"></div>
+      <div style="margin-top:12px;display:flex;gap:10px;align-items:center">
+        <button id="exportBtn" class="btn">Export</button>
+        <button id="importBtn" class="btn">Import</button>
+        <input id="importFile" type="file" accept="application/json" style="display:none" />
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="sdg"><svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="4" fill="#1EAA8A"/></svg>
+        <div><strong>SDG 13</strong><div class="muted">Climate Action</div></div>
+      </div>
+      <div class="credits">Saved locations are stored locally in your browser.</div>
+    </div>
+  </footer>
+
+  <script>
+    const LS_KEY = 'airsight.savedLocations';
+    const container = document.getElementById('savedListContainer');
+    function getSaved() { try { return JSON.parse(localStorage.getItem(LS_KEY) || '[]'); } catch(e){return[]} }
+    function persist(list){ localStorage.setItem(LS_KEY, JSON.stringify(list||[])); render(); }
+    function render(){
+      const list = getSaved();
+      container.innerHTML = '';
+      if (!list.length) { container.textContent = 'No saved locations'; return; }
+      list.forEach(loc => {
+        const el = document.createElement('div');
+        el.className = 'saved-item';
+        el.innerHTML = `<div class="meta"><div class="name">${loc.name}</div><div class="coords">${loc.lat.toFixed(3)}, ${loc.lon.toFixed(3)}</div></div><div class="actions"><button class="btn open" data-id="${loc.id}">Open</button> <button class="btn delete" data-id="${loc.id}">Delete</button></div>`;
+        container.appendChild(el);
+      });
+      container.querySelectorAll('button.delete').forEach(b=>b.addEventListener('click', e=>{ const id=e.target.dataset.id; const next=getSaved().filter(x=>x.id!==id); persist(next); }));
+      container.querySelectorAll('button.open').forEach(b=>b.addEventListener('click', e=>{ const id=e.target.dataset.id; const loc=getSaved().find(x=>x.id===id); if(!loc)return; window.location.href = `index.html?lat=${loc.lat}&lon=${loc.lon}`; }));
+    }
+    render();
+    // export/import
+    document.getElementById('exportBtn').addEventListener('click', ()=>{ const data=JSON.stringify(getSaved(),null,2); const blob=new Blob([data],{type:'application/json'}); const u=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=u; a.download='airsight-saved-locations.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(u); });
+    const importBtn=document.getElementById('importBtn'), importFile=document.getElementById('importFile'); importBtn.addEventListener('click', ()=>importFile.click()); importFile.addEventListener('change', async (e)=>{ const f=e.target.files&&e.target.files[0]; if(!f) return; try{ const txt=await f.text(); const arr=JSON.parse(txt); if(!Array.isArray(arr)) throw new Error('Invalid'); const existing=getSaved(); const merged=existing.slice(); arr.forEach(it=>{ if(!merged.find(x=>x.lat===it.lat && x.lon===it.lon && x.name===it.name)) merged.push(it); }); persist(merged); alert('Imported'); }catch(err){ alert('Import failed'); } });
+  </script>
+</body>
+</html>
